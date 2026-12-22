@@ -1,10 +1,14 @@
 ﻿@page "/chat"
-@rendermode InteractiveWebAssembly
 @using Microsoft.AspNetCore.SignalR.Client
-@inject NavigationManager Navigation
+@inject IConfiguration Configuration
 @implements IAsyncDisposable
 
 <PageTitle>Chat</PageTitle>
+
+@if (!string.IsNullOrEmpty(connectionError))
+{
+    <p role="alert">@connectionError</p>
+}
 
 <div class="form-group">
     <label>
@@ -34,11 +38,20 @@
     private List<string> messages = [];
     private string? userInput;
     private string? messageInput;
+    private string? connectionError;
 
     protected override async Task OnInitializedAsync()
     {
+        var configuredHubUrl = Configuration["ChatHubUrl"];
+        if (!Uri.TryCreate(configuredHubUrl, UriKind.Absolute, out var hubUri) ||
+            (hubUri.Scheme != Uri.UriSchemeHttp && hubUri.Scheme != Uri.UriSchemeHttps))
+        {
+            connectionError = "Chat is not configured. Set the CHAT_HUB_URL repository variable to your SignalR hub URL.";
+            return;
+        }
+
         hubConnection = new HubConnectionBuilder()
-            .WithUrl(Navigation.ToAbsoluteUri("/chathub"))
+            .WithUrl(hubUri)
             .Build();
 
         hubConnection.On<string, string>("ReceiveMessage", (user, message) =>

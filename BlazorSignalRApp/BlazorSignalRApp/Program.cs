@@ -9,6 +9,10 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorComponents()
     .AddInteractiveWebAssemblyComponents();
 builder.Services.AddSignalR();
+builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
+    policy.WithOrigins("https://jamesbinksgbssg.github.io")
+        .AllowAnyHeader()
+        .AllowAnyMethod()));
 
 builder.Services.AddResponseCompression(opts =>
 {
@@ -27,6 +31,7 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseResponseCompression();
+app.UseCors();
 app.MapHub<ChatHub>("/chathub");
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
 app.UseHttpsRedirection();
